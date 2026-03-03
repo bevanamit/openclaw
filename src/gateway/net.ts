@@ -296,13 +296,21 @@ export async function resolveGatewayListenHosts(
   bindHost: string,
   opts?: { canBindToHost?: (host: string) => Promise<boolean> },
 ): Promise<string[]> {
+  // If running inside Docker and bindHost is loopback,
+  // bind to all interfaces instead.
+  if (process.env.DOCKER === "1" && bindHost === "127.0.0.1") {
+    return ["0.0.0.0"];
+  }
+
   if (bindHost !== "127.0.0.1") {
     return [bindHost];
   }
+
   const canBind = opts?.canBindToHost ?? canBindToHost;
   if (await canBind("::1")) {
     return [bindHost, "::1"];
   }
+
   return [bindHost];
 }
 
